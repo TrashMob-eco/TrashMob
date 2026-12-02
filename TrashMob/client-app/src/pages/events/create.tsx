@@ -34,7 +34,9 @@ import { useLogin } from '@/hooks/useLogin';
 import { useToast } from '@/hooks/use-toast';
 import { useFeatureMetrics } from '@/hooks/useFeatureMetrics';
 import { trackEventCreatedConversion } from '@/lib/analytics';
-import { useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { HeroSection } from '@/components/Customization/HeroSection';
+import { EVENT_CREATION_CLOSED } from '@/config/orgShutdown';
 import { Badge } from '@/components/ui/badge';
 import { Loader2 } from 'lucide-react';
 import { GetRequiredWaivers } from '@/services/user-waivers';
@@ -646,6 +648,22 @@ export const CreateEventPage = () => {
 
 export const CreateEventWrapper = () => {
     const { data: googleApiKey, isLoading } = useGetGoogleMapApiKey();
+
+    if (EVENT_CREATION_CLOSED) {
+        return (
+            <div>
+                <HeroSection
+                    Title='Event creation is closed'
+                    Description='TrashMob.eco is shutting down and is no longer accepting new events.'
+                />
+                <div className='container py-8 text-center'>
+                    <Link to='/' className='text-primary underline'>
+                        Back to the home page
+                    </Link>
+                </div>
+            </div>
+        );
+    }
 
     if (isLoading) return null;
 

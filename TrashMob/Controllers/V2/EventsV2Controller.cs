@@ -36,7 +36,8 @@ namespace TrashMob.Controllers.V2
         IEventSummaryManager eventSummaryManager,
         IKeyedManager<User> userManager,
         IAuthorizationService authorizationService,
-        ILogger<EventsV2Controller> logger) : ControllerBase
+        ILogger<EventsV2Controller> logger,
+        bool allowNewEventCreation = false) : ControllerBase
     {
         private Guid UserId => Guid.TryParse(HttpContext.Items["UserId"]?.ToString(), out var parsedUserId) ? parsedUserId : Guid.Empty;
 
@@ -321,6 +322,12 @@ namespace TrashMob.Controllers.V2
         {
             logger.LogInformation("V2 AddEvent Name={Name}", eventDto.Name);
 
+            // TrashMob.eco is winding down — new event creation is closed.
+            if (!allowNewEventCreation)
+            {
+                return Forbid();
+            }
+
             // Minors cannot create events. Event creators are auto-assigned as event lead,
             // and event leads must be adults (see EventAttendeeManager.PromoteToLeadAsync).
             // Defence-in-depth against a UI regression that could expose the create button
@@ -358,6 +365,12 @@ namespace TrashMob.Controllers.V2
         {
             logger.LogInformation("V2 AddInstantEvent User={UserId} Lat={Latitude} Lng={Longitude}",
                 UserId, request.Latitude, request.Longitude);
+
+            // TrashMob.eco is winding down — new event creation is closed.
+            if (!allowNewEventCreation)
+            {
+                return Forbid();
+            }
 
             // Mirrors AddEvent — minors cannot create events because event creators are
             // auto-assigned as event lead and event leads must be adults.

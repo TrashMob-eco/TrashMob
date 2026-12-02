@@ -17,6 +17,7 @@ import {
 } from '@/components/Models/LitterReportStatus';
 import { GetNewLitterReports } from '@/services/litter-report';
 import { calculateDistanceMiles } from '@/lib/distance';
+import { EVENT_CREATION_CLOSED } from '@/config/orgShutdown';
 
 const NEARBY_LITTER_MAP_ID = 'nearbyLitterReportsMap';
 
@@ -195,11 +196,17 @@ export const NearbyLitterReportsWidget = ({ viewMode, userLocation, radiusMiles 
                                     </Badge>
                                 </TableCell>
                                 <TableCell>
-                                    <Button size='sm' variant='outline' asChild>
-                                        <Link to='/events/create' state={{ fromLitterReport: report }}>
+                                    {EVENT_CREATION_CLOSED ? (
+                                        <Button size='sm' variant='outline' disabled title='Event creation is closed'>
                                             <Plus className='h-4 w-4 mr-1' /> Event
-                                        </Link>
-                                    </Button>
+                                        </Button>
+                                    ) : (
+                                        <Button size='sm' variant='outline' asChild>
+                                            <Link to='/events/create' state={{ fromLitterReport: report }}>
+                                                <Plus className='h-4 w-4 mr-1' /> Event
+                                            </Link>
+                                        </Button>
+                                    )}
                                 </TableCell>
                             </TableRow>
                         );

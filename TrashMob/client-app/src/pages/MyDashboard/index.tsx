@@ -28,6 +28,7 @@ import {
     Map as MapIcon,
     ShieldCheck,
 } from 'lucide-react';
+import { EVENT_CREATION_CLOSED } from '@/config/orgShutdown';
 import { AxiosResponse } from 'axios';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -466,11 +467,17 @@ const MyDashboard: FC<MyDashboardProps> = () => {
                                                 <SelectItem value='attending'>Events I joined</SelectItem>
                                             </SelectContent>
                                         </Select>
-                                        <Button asChild>
-                                            <Link to='/events/create'>
+                                        {EVENT_CREATION_CLOSED ? (
+                                            <Button disabled title='Event creation is closed'>
                                                 <Plus /> Create Event
-                                            </Link>
-                                        </Button>
+                                            </Button>
+                                        ) : (
+                                            <Button asChild>
+                                                <Link to='/events/create'>
+                                                    <Plus /> Create Event
+                                                </Link>
+                                            </Button>
+                                        )}
                                     </h4>
                                 </div>
                             </div>
