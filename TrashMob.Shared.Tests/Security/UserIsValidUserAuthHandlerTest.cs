@@ -30,13 +30,26 @@ namespace TrashMob.Shared.Tests.Security
             _mockDependentInvitationManager = new Mock<IDependentInvitationManager>();
             _mockLogger = new Mock<ILogger<UserIsValidUserAuthHandler>>();
             _mockHttpContextAccessor = AuthHandlerTestHelper.CreateHttpContextAccessor();
+            // loginCutoffUtc pinned to the far future so these tests don't start failing once
+            // real wall-clock time passes the production cutoff (2026-12-15).
             _sut = new UserIsValidUserAuthHandler(
                 _mockHttpContextAccessor.Object,
                 _mockUserManager.Object,
                 _mockCiamGraphService.Object,
                 _mockDependentInvitationManager.Object,
-                _mockLogger.Object);
+                _mockLogger.Object,
+                loginCutoffUtc: DateTimeOffset.MaxValue);
         }
+
+        private UserIsValidUserAuthHandler CreateSut(bool allowNewUserSignups = false, DateTimeOffset? loginCutoffUtc = null) =>
+            new(
+                _mockHttpContextAccessor.Object,
+                _mockUserManager.Object,
+                _mockCiamGraphService.Object,
+                _mockDependentInvitationManager.Object,
+                _mockLogger.Object,
+                allowNewUserSignups,
+                loginCutoffUtc ?? DateTimeOffset.MaxValue);
 
         [Fact]
         public async Task HandleRequirementAsync_ExistingUser_Succeeds()
@@ -72,8 +85,10 @@ namespace TrashMob.Shared.Tests.Security
         }
 
         [Fact]
-        public async Task HandleRequirementAsync_UserNotFound_AutoCreatesUser()
+        public async Task HandleRequirementAsync_UserNotFound_NewSignupsAllowed_AutoCreatesUser()
         {
+            // Dormant once TrashMob.eco's wind-down ships (allowNewUserSignups defaults to
+            // false) — kept so the auto-create logic stays covered if signups ever resume.
             var objectId = Guid.NewGuid();
             _mockUserManager.Setup(m => m.GetUserByEmailAsync("newuser@test.com", It.IsAny<CancellationToken>()))
                 .ReturnsAsync((User)null);
@@ -88,12 +103,50 @@ namespace TrashMob.Shared.Tests.Security
             var requirement = new UserIsValidUserRequirement();
             var context = AuthHandlerTestHelper.CreateAuthorizationHandlerContext(principal, requirement);
 
-            await ((IAuthorizationHandler)_sut).HandleAsync(context);
+            var sut = CreateSut(allowNewUserSignups: true);
+            await ((IAuthorizationHandler)sut).HandleAsync(context);
 
             Assert.True(context.HasSucceeded);
             _mockUserManager.Verify(m => m.AddAsync(
                 It.Is<User>(u => u.Email == "newuser@test.com" && u.ObjectId == objectId),
                 It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task HandleRequirementAsync_UserNotFound_NewSignupsDisabled_DoesNotAutoCreate()
+        {
+            var objectId = Guid.NewGuid();
+            _mockUserManager.Setup(m => m.GetUserByEmailAsync("newuser@test.com", It.IsAny<CancellationToken>()))
+                .ReturnsAsync((User)null);
+
+            var principal = AuthHandlerTestHelper.CreateClaimsPrincipalWithClaims(
+                new Claim("email", "newuser@test.com"),
+                new Claim("oid", objectId.ToString()));
+            var requirement = new UserIsValidUserRequirement();
+            var context = AuthHandlerTestHelper.CreateAuthorizationHandlerContext(principal, requirement);
+
+            await ((IAuthorizationHandler)_sut).HandleAsync(context);
+
+            Assert.False(context.HasSucceeded);
+            _mockUserManager.Verify(m => m.AddAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task HandleRequirementAsync_PastLoginCutoff_DoesNotSucceed()
+        {
+            var user = new UserBuilder().WithEmail("joe@test.com").Build();
+            _mockUserManager.Setup(m => m.GetUserByEmailAsync("joe@test.com", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(user);
+
+            var principal = AuthHandlerTestHelper.CreateClaimsPrincipal("joe@test.com");
+            var requirement = new UserIsValidUserRequirement();
+            var context = AuthHandlerTestHelper.CreateAuthorizationHandlerContext(principal, requirement);
+
+            var sut = CreateSut(loginCutoffUtc: DateTimeOffset.UtcNow.AddDays(-1));
+            await ((IAuthorizationHandler)sut).HandleAsync(context);
+
+            Assert.False(context.HasSucceeded);
+            _mockUserManager.Verify(m => m.GetUserByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
         [Fact]
@@ -151,7 +204,8 @@ namespace TrashMob.Shared.Tests.Security
             var requirement = new UserIsValidUserRequirement();
             var context = AuthHandlerTestHelper.CreateAuthorizationHandlerContext(principal, requirement);
 
-            await ((IAuthorizationHandler)_sut).HandleAsync(context);
+            var sut = CreateSut(allowNewUserSignups: true);
+            await ((IAuthorizationHandler)sut).HandleAsync(context);
 
             Assert.True(context.HasSucceeded);
             _mockUserManager.Verify(m => m.AddAsync(
@@ -179,7 +233,8 @@ namespace TrashMob.Shared.Tests.Security
             var requirement = new UserIsValidUserRequirement();
             var context = AuthHandlerTestHelper.CreateAuthorizationHandlerContext(principal, requirement);
 
-            await ((IAuthorizationHandler)_sut).HandleAsync(context);
+            var sut = CreateSut(allowNewUserSignups: true);
+            await ((IAuthorizationHandler)sut).HandleAsync(context);
 
             _mockUserManager.Verify(m => m.AddAsync(
                 It.Is<User>(u =>

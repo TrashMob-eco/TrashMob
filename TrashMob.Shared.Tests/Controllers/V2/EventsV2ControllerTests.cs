@@ -29,11 +29,28 @@ namespace TrashMob.Shared.Tests.Controllers.V2
 
         public EventsV2ControllerTests()
         {
-            controller = new EventsV2Controller(eventManager.Object, eventAttendeeManager.Object, eventSummaryManager.Object, userManager.Object, authorizationService.Object, logger.Object);
+            controller = new EventsV2Controller(eventManager.Object, eventAttendeeManager.Object, eventSummaryManager.Object, userManager.Object, authorizationService.Object, logger.Object, allowNewEventCreation: true);
             controller.ControllerContext = new ControllerContext
             {
                 HttpContext = new DefaultHttpContext(),
             };
+        }
+
+        private static EventsV2Controller CreateController(
+            Mock<IEventManager> eventManager,
+            Mock<IEventAttendeeManager> eventAttendeeManager,
+            Mock<IEventSummaryManager> eventSummaryManager,
+            Mock<IKeyedManager<User>> userManager,
+            Mock<IAuthorizationService> authorizationService,
+            Mock<ILogger<EventsV2Controller>> logger,
+            bool allowNewEventCreation)
+        {
+            var controller = new EventsV2Controller(eventManager.Object, eventAttendeeManager.Object, eventSummaryManager.Object, userManager.Object, authorizationService.Object, logger.Object, allowNewEventCreation);
+            controller.ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext(),
+            };
+            return controller;
         }
 
         [Fact]
@@ -214,6 +231,22 @@ namespace TrashMob.Shared.Tests.Controllers.V2
         }
 
         [Fact]
+        public async Task AddEvent_ReturnsForbid_WhenEventCreationDisabled()
+        {
+            // TrashMob.eco wind-down: new event creation is closed by default.
+            var disabledController = CreateController(eventManager, eventAttendeeManager, eventSummaryManager, userManager, authorizationService, logger, allowNewEventCreation: false);
+            disabledController.HttpContext.Items["UserId"] = Guid.NewGuid().ToString();
+
+            var result = await disabledController.AddEvent(new EventDto { Id = Guid.NewGuid(), Name = "New Cleanup" }, CancellationToken.None);
+
+            Assert.IsType<ForbidResult>(result);
+            eventManager.Verify(
+                m => m.AddAsync(It.IsAny<Event>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+            userManager.Verify(m => m.GetAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [Fact]
         public async Task AddInstantEvent_ReturnsCreated_WithPersistedEvent()
         {
             var userId = Guid.NewGuid();
@@ -251,6 +284,23 @@ namespace TrashMob.Shared.Tests.Controllers.V2
                 .ReturnsAsync(new User { Id = userId, IsMinor = true, DependentId = Guid.NewGuid() });
 
             var result = await controller.AddInstantEvent(
+                new InstantEventRequestDto { Latitude = 0, Longitude = 0 },
+                CancellationToken.None);
+
+            Assert.IsType<ForbidResult>(result);
+            eventManager.Verify(
+                m => m.AddInstantEventAsync(It.IsAny<double>(), It.IsAny<double>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+
+        [Fact]
+        public async Task AddInstantEvent_ReturnsForbid_WhenEventCreationDisabled()
+        {
+            // TrashMob.eco wind-down: new event creation is closed by default.
+            var disabledController = CreateController(eventManager, eventAttendeeManager, eventSummaryManager, userManager, authorizationService, logger, allowNewEventCreation: false);
+            disabledController.HttpContext.Items["UserId"] = Guid.NewGuid().ToString();
+
+            var result = await disabledController.AddInstantEvent(
                 new InstantEventRequestDto { Latitude = 0, Longitude = 0 },
                 CancellationToken.None);
 

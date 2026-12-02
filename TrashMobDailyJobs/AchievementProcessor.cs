@@ -68,7 +68,7 @@ namespace TrashMobDailyJobs
         {
             try
             {
-                var criteria = JsonDocument.Parse(achievementType.Criteria).RootElement;
+                var criteria = JsonElement.Parse(achievementType.Criteria);
 
                 if (criteria.TryGetProperty("eventsAttended", out var eventsAttended))
                 {
