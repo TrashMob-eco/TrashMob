@@ -18,6 +18,7 @@ import { GetNotCancelledLitterReports } from '@/services/litter-report';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { litterReportColors } from '@/components/litterreports/litter-report-pin';
+import { EVENT_CREATION_CLOSED } from '@/config/orgShutdown';
 
 import { EventList } from '@/components/events/event-list';
 import { useLogin } from '@/hooks/useLogin';
@@ -212,11 +213,17 @@ export const EventSection = (props: EventSectionProps) => {
                             />
                         </div>
                         <div className='grow flex justify-end'>
-                            <Button asChild className='md:flex'>
-                                <Link to='/events/create'>
+                            {EVENT_CREATION_CLOSED ? (
+                                <Button className='md:flex' disabled title='Event creation is closed'>
                                     <Plus /> Create Event
-                                </Link>
-                            </Button>
+                                </Button>
+                            ) : (
+                                <Button asChild className='md:flex'>
+                                    <Link to='/events/create'>
+                                        <Plus /> Create Event
+                                    </Link>
+                                </Button>
+                            )}
                         </div>
                     </div>
                     <div className='py-4'>
