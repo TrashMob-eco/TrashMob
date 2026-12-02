@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import UserData from '../Models/UserData';
 import { getApiConfig, getMsalClientInstance } from '@/store/AuthStore';
 import { AgeGateDialog } from '@/components/AgeGate/AgeGateDialog';
+import { NEW_SIGNUPS_CLOSED } from '@/config/orgShutdown';
 import React from 'react';
 
 interface UserNavProps {
@@ -65,8 +66,16 @@ export const UserNav = (props: UserNavProps) => {
                     <Button variant='outline' className='text-current border-primary' onClick={signIn}>
                         Sign in
                     </Button>
-                    <Button onClick={handleCreateAccount}>Create Account</Button>
-                    <AgeGateDialog open={showAgeGate} onOpenChange={setShowAgeGate} onConfirm={handleAgeGateConfirm} />
+                    {NEW_SIGNUPS_CLOSED ? null : (
+                        <>
+                            <Button onClick={handleCreateAccount}>Create Account</Button>
+                            <AgeGateDialog
+                                open={showAgeGate}
+                                onOpenChange={setShowAgeGate}
+                                onConfirm={handleAgeGateConfirm}
+                            />
+                        </>
+                    )}
                 </>
             )}
             {isUserLoaded ? (

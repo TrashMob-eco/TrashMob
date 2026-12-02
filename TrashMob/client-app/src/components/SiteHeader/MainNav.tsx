@@ -140,13 +140,6 @@ export const MainNav = ({ className, isUserLoaded, ...props }: MainNavProps) => 
                                         Spotted litter? Report it so others can help clean it up.
                                     </ListItem>
                                     <ListItem
-                                        to='/events/create'
-                                        title='Create Event'
-                                        icon={<CalendarPlus className='h-4 w-4' />}
-                                    >
-                                        Organize a cleanup event in your community.
-                                    </ListItem>
-                                    <ListItem
                                         to='/litterreports'
                                         title='View Litter Reports'
                                         icon={<List className='h-4 w-4' />}
@@ -258,7 +251,6 @@ export const MainNav = ({ className, isUserLoaded, ...props }: MainNavProps) => 
                 <div className='border-l-2 border-muted pl-3 ml-2 space-y-1'>
                     <p className='text-xs text-muted-foreground uppercase tracking-wide pt-1'>Take Action</p>
                     <MobileNavItem to='/litterreports/create'>Report Litter</MobileNavItem>
-                    <MobileNavItem to='/events/create'>Create Event</MobileNavItem>
                     <MobileNavItem to='/litterreports'>View Litter Reports</MobileNavItem>
                 </div>
                 {isUserLoaded ? (

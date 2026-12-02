@@ -17,13 +17,27 @@ namespace TrashMob.Security
         IUserManager userManager,
         ICiamGraphService ciamGraphService,
         IDependentInvitationManager dependentInvitationManager,
-        ILogger<UserIsValidUserAuthHandler> logger) : AuthorizationHandler<UserIsValidUserRequirement>
+        ILogger<UserIsValidUserAuthHandler> logger,
+        bool allowNewUserSignups = false,
+        DateTimeOffset? loginCutoffUtc = null) : AuthorizationHandler<UserIsValidUserRequirement>
     {
+        // TrashMob.eco is winding down (board decision, 2026-12). New accounts are no longer
+        // auto-created, and login itself stops at the cutoff below. Flip allowNewUserSignups
+        // and/or push the cutoff out to resume, if the org is ever revived.
+        private static readonly DateTimeOffset DefaultLoginCutoffUtc = new(2026, 12, 15, 0, 0, 0, TimeSpan.Zero);
+
         protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context,
             UserIsValidUserRequirement requirement)
         {
             try
             {
+                var cutoff = loginCutoffUtc ?? DefaultLoginCutoffUtc;
+                if (DateTimeOffset.UtcNow >= cutoff)
+                {
+                    logger.LogInformation("Login rejected: TrashMob.eco is offline as of {Cutoff}", cutoff);
+                    return;
+                }
+
                 var emailAddressClaim = context.User.FindFirst(ClaimTypes.Email);
                 var emailClaim = context.User.FindFirst("email");
                 var email = emailAddressClaim is null ? emailClaim?.Value : emailAddressClaim?.Value;
@@ -90,7 +104,7 @@ namespace TrashMob.Security
                 // Step 4: Auto-create if user still not found
                 if (user is null)
                 {
-                    user = await TryAutoCreateUser(context, email);
+                    user = allowNewUserSignups ? await TryAutoCreateUser(context, email) : null;
 
                     if (user is null)
                     {

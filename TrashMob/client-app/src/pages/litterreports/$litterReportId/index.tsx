@@ -23,6 +23,7 @@ import {
     LitterReportStatusColors,
 } from '@/components/Models/LitterReportStatus';
 import { GetLitterReport, DeleteLitterReport, GetUserLitterReports } from '@/services/litter-report';
+import { EVENT_CREATION_CLOSED } from '@/config/orgShutdown';
 import { GetRequiredWaivers } from '@/services/user-waivers';
 import { WaiverSigningFlow } from '@/components/Waivers';
 import { useLogin } from '@/hooks/useLogin';
@@ -318,9 +319,15 @@ export const LitterReportDetailPage = () => {
                                     <CardTitle>Actions</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <Button className='w-full' onClick={handleCreateEvent}>
-                                        <Plus className='h-4 w-4 mr-2' /> Create Event to Clean This
-                                    </Button>
+                                    {EVENT_CREATION_CLOSED ? (
+                                        <Button className='w-full' disabled title='Event creation is closed'>
+                                            <Plus className='h-4 w-4 mr-2' /> Create Event to Clean This
+                                        </Button>
+                                    ) : (
+                                        <Button className='w-full' onClick={handleCreateEvent}>
+                                            <Plus className='h-4 w-4 mr-2' /> Create Event to Clean This
+                                        </Button>
+                                    )}
                                 </CardContent>
                             </Card>
                         ) : null}
